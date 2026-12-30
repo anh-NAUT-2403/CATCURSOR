@@ -1,7 +1,7 @@
 <Window x:Class="MeoCursor.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="MeoCursor" Width="540" Height="680" ResizeMode="CanMinimize"
+        Title="MeoCursor" Width="540" Height="730" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen" Background="#FFF6EE"
         FontFamily="Segoe UI" Foreground="#49352E">
     <Window.Resources>
