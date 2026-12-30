@@ -1,4 +1,6 @@
 using System.Threading;
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using MeoCursor.Services;
 
@@ -6,8 +8,43 @@ namespace MeoCursor;
 
 public partial class App : Application
 {
-    private void App_Startup(object sender, StartupEventArgs e)
+    private async void App_Startup(object sender, StartupEventArgs e)
     {
+        if (e.Args is ["--updated", var id, var pid] && Guid.TryParseExact(id, "N", out _)
+            && int.TryParse(pid, out int parentId))
+        {
+            if (!EventWaitHandle.TryOpenExisting(@"Local\MeoCursor.Ready." + id, out var ready))
+            {
+                Shutdown();
+                return;
+            }
+            using (ready)
+            {
+                new MainWindow().Show();
+                ready.Set();
+            }
+            try
+            {
+                using var parent = Process.GetProcessById(parentId);
+                await Task.Run(() => parent.WaitForExit(10000));
+            }
+            catch (ArgumentException) { }
+            // The overlay may belong to a separate login instance.
+            if (EventWaitHandle.TryOpenExisting(@"Local\MeoCursor.Refresh", out var refresh))
+            {
+                using (refresh) refresh.Set();
+                for (int i = 0; i < 40 && Mutex.TryOpenExisting(@"Local\MeoCursor.Cat", out var old); i++)
+                {
+                    old.Dispose();
+                    await Task.Delay(100);
+                }
+            }
+            if (CursorService.Selected is string selected) ShowCat(selected);
+            try { File.Delete(Environment.ProcessPath + "." + id + ".previous"); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return;
+        }
         if (e.Args.Contains("--startup"))
         {
             try
@@ -41,7 +78,15 @@ public partial class App : Application
         }
 
         var overlay = new CatOverlay(cat);
-        overlay.Closed += (_, _) => instance.Dispose();
+        var refresh = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MeoCursor.Refresh");
+        var listener = ThreadPool.RegisterWaitForSingleObject(refresh,
+            (_, _) => overlay.Dispatcher.InvokeAsync(overlay.Close), null, Timeout.Infinite, true);
+        overlay.Closed += (_, _) =>
+        {
+            listener.Unregister(null);
+            refresh.Dispose();
+            instance.Dispose();
+        };
         overlay.Show();
     }
 }

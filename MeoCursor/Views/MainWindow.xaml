@@ -105,6 +105,7 @@
             <TextBlock x:Name="VersionLabel" VerticalAlignment="Center" Margin="0,0,14,0"/>
             <Button x:Name="UpdateButton" Click="Update_Click" Background="Transparent" Foreground="#A84432" FontSize="13" Content="Kiểm tra cập nhật"/>
         </StackPanel>
+        <ProgressBar x:Name="UpdateProgress" Height="7" Maximum="100" Visibility="Collapsed" Foreground="#A84432"/>
         <TextBlock x:Name="Status" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0" FontSize="14"/>
     </StackPanel>
     </ScrollViewer>

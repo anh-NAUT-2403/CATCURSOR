@@ -27,4 +27,5 @@ jobs:
           if ($LASTEXITCODE) { throw 'Lightweight publish failed' }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" Installer\MeoCursor.iss
           if ($LASTEXITCODE) { throw 'Installer compilation failed' }
-          gh release create $env:GITHUB_REF_NAME Release/MeoCursor-Setup.exe Release/MeoCursor.exe --verify-tag --title "MeoCursor $env:GITHUB_REF_NAME" --generate-notes
+          Copy-Item Release/app/MeoCursor.exe Release/MeoCursor-Light.exe
+          gh release create $env:GITHUB_REF_NAME Release/MeoCursor-Setup.exe Release/MeoCursor.exe Release/MeoCursor-Light.exe --verify-tag --title "MeoCursor $env:GITHUB_REF_NAME" --generate-notes

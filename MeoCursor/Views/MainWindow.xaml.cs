@@ -1,62 +1,73 @@
 using System.Windows;
-using System.Net.Http;
-using System.Text.Json;
-using System.Diagnostics;
+using System.IO;
 using MeoCursor.Services;
 
 namespace MeoCursor;
 
 public partial class MainWindow : Window
 {
-    private const string Repo = "anh-NAUT-2403/CATCURSOR";
-    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(12) };
-    private static readonly Version Current = Version.Parse(typeof(MainWindow).Assembly.GetName().Version!.ToString(3));
+    private readonly CancellationTokenSource lifetime = new();
+    private bool checking;
+    private bool installing;
 
-    private async void Update_Click(object sender, RoutedEventArgs e)
+    private async void Update_Click(object sender, RoutedEventArgs e) => await CheckUpdate(true);
+
+    private async Task CheckUpdate(bool manual)
     {
+        if (checking) return;
+        checking = true;
         UpdateButton.IsEnabled = false;
-        Status.Text = "Đang kiểm tra phiên bản mới…";
+        if (manual) Status.Text = "Đang kiểm tra phiên bản mới…";
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases/latest");
-            request.Headers.UserAgent.ParseAdd($"MeoCursor/{Current}");
-            using var response = await Client.SendAsync(request);
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            var update = await AppUpdate.Check(lifetime.Token);
+            if (!IsVisible) return;
+            if (update == null)
             {
-                Status.Text = "Chưa có bản phát hành công khai trên GitHub.";
+                if (manual) Status.Text = $"Bạn đang dùng bản mới nhất (v{AppUpdate.Current}).";
                 return;
             }
-            response.EnsureSuccessStatusCode();
-            using var data = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            var tag = data.RootElement.GetProperty("tag_name").GetString();
-            if (!Version.TryParse(tag?.TrimStart('v'), out var latest))
+            Status.Text = $"Đã có v{update.Version}.";
+            if (MessageBox.Show(this, $"Cập nhật lên v{update.Version} ({update.Size / 1048576d:F1} MB) ngay? Mèo và cài đặt của bạn sẽ được giữ lại. Ứng dụng sẽ tự mở lại.",
+                "Cập nhật MeoCursor", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+
+            installing = true;
+            IsEnabled = false;
+            UpdateProgress.Visibility = Visibility.Visible;
+            UpdateProgress.Value = 0;
+            UpdateProgress.BringIntoView();
+            Status.Text = "Đang tải… 0%";
+            await update.Install(new Progress<int>(n =>
             {
-                Status.Text = "Không nhận diện được số phiên bản trên GitHub.";
-                return;
-            }
-            if (latest <= Current)
-            {
-                Status.Text = $"Bạn đang dùng bản mới nhất (v{Current}).";
-                return;
-            }
-            Status.Text = $"Đã có v{latest}.";
-            if (IsVisible && MessageBox.Show(this,
-                $"Mở GitHub để tải MeoCursor v{latest}? Chọn Khôi phục và đóng ứng dụng trước khi chạy bộ cài hoặc thay tệp cũ.",
-                "Cập nhật MeoCursor", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
-                Process.Start(new ProcessStartInfo($"https://github.com/{Repo}/releases/latest") { UseShellExecute = true });
+                if (!installing) return;
+                UpdateProgress.Value = n;
+                Status.Text = n == 100 ? "Đang kiểm tra và mở bản mới…" : $"Đang tải… {n}%";
+            }), lifetime.Token);
+            installing = false;
+            Application.Current.Shutdown();
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException
-            or KeyNotFoundException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        catch (Exception ex)
         {
-            Status.Text = "Không thể kiểm tra cập nhật. Hãy kiểm tra mạng và thử lại sau.";
+            if (manual || installing)
+                Status.Text = ex is InvalidDataException ? ex.Message :
+                    installing ? "Cập nhật thất bại. Kiểm tra mạng và quyền ghi thư mục ứng dụng." :
+                    "Không thể kiểm tra cập nhật. Vui lòng thử lại sau.";
         }
-        finally { UpdateButton.IsEnabled = true; }
+        finally
+        {
+            checking = installing = false;
+            IsEnabled = UpdateButton.IsEnabled = true;
+            UpdateProgress.Visibility = Visibility.Collapsed;
+        }
     }
 
     public MainWindow()
     {
         InitializeComponent();
-        VersionLabel.Text = $"MeoCursor v{Current}";
+        VersionLabel.Text = $"MeoCursor v{AppUpdate.Current}";
+        ContentRendered += async (_, _) => await CheckUpdate(false);
+        Closing += (_, e) => e.Cancel = installing;
+        Closed += (_, _) => lifetime.Cancel();
         RainbowView.Source = RainbowCatVisual.CreatePreview();
         string? selected = null;
         try
