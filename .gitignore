@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+**/.vs/
+*.user
+/Release/
+/CATCURSOR/
+/CatStudio/*.png
+/CatStudio/*.mp4

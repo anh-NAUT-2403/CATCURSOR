@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../MeoCursor/Views/Cat*.cs" Exclude="../MeoCursor/Views/CatOverlay.cs" />
+    <Compile Include="../MeoCursor/Views/RainbowCat.cs" />
+    <Compile Include="../MeoCursor/Services/YarnCursor.cs" />
+  </ItemGroup>
+</Project>
