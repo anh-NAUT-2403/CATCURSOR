@@ -1,3 +1,5 @@
+using System.IO;
+using System.IO.Compression;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -7,7 +9,8 @@ namespace MeoCursor;
 
 internal sealed class CatFrames
 {
-    private readonly BitmapSource sheet;
+    private readonly byte[] packed;
+    private readonly (int Start, int Length)[] index = new (int, int)[Rows * Directions];
     private readonly WriteableBitmap frame = new(Cell, Cell, 96, 96, PixelFormats.Pbgra32, null);
     private readonly byte[] pixels = new byte[Cell * Cell * 4];
     private int column = -1;
@@ -15,20 +18,19 @@ internal sealed class CatFrames
 
     public CatFrames(string cat)
     {
-        sheet = Load(cat);
-        Image = new ImageBrush(frame);
-    }
-
-    private static BitmapSource Load(string cat)
-    {
-        var uri = new Uri($"pack://application:,,,/MeoCursor;component/Assets/{cat}.png");
+        var uri = new Uri($"pack://application:,,,/MeoCursor;component/Assets/{cat}.frames");
         using var stream = Application.GetResourceStream(uri).Stream;
-        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnDemand);
-        // Decode once. Only the selected 96px square goes to the compositor.
-        var converted = new FormatConvertedBitmap(decoder.Frames[0], PixelFormats.Pbgra32, null, 0);
-        var bitmap = new CachedBitmap(converted, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-        bitmap.Freeze();
-        return bitmap;
+        packed = new byte[checked((int)stream.Length)];
+        stream.ReadExactly(packed);
+        int offset = 0;
+        for (int i = 0; i < index.Length; i++)
+        {
+            int length = BitConverter.ToInt32(packed, offset);
+            offset += sizeof(int);
+            index[i] = (offset, length);
+            offset += length;
+        }
+        Image = new ImageBrush(frame);
     }
 
     public Brush Image { get; }
@@ -51,7 +53,10 @@ internal sealed class CatFrames
         if (row == nextRow && column == nextColumn) return;
         row = nextRow;
         column = nextColumn;
-        sheet.CopyPixels(new Int32Rect(column * Cell, row * Cell, Cell, Cell), pixels, Cell * 4, 0);
+        var (start, length) = index[row * Directions + column];
+        if (!BrotliDecoder.TryDecompress(packed.AsSpan(start, length), pixels, out int written)
+            || written != pixels.Length)
+            throw new InvalidDataException("Invalid cat animation frame.");
         frame.WritePixels(new Int32Rect(0, 0, Cell, Cell), pixels, Cell * 4, 0);
     }
 }

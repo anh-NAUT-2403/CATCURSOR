@@ -6,6 +6,8 @@ Mèo đuổi theo cuộn len trên Windows 10/11 x64.
 
 ## Cập nhật
 
+Từ bản phát hành có bộ cài, chọn **MeoCursor-Setup.exe** để tiết kiệm dung lượng nếu máy có .NET Desktop Runtime 10 x64. Nếu thiếu, bộ cài sẽ đề nghị mở trang Microsoft để tải runtime. Chọn **Khôi phục** và đóng ứng dụng trước khi chạy bộ cài để nâng cấp hoặc gỡ cài đặt.
+
 Bấm **Kiểm tra cập nhật** để so sánh với bản phát hành mới nhất trên GitHub. Khi có bản mới, tải MeoCursor.exe từ trang phát hành. Chọn **Khôi phục** trong bản cũ, đóng ứng dụng rồi thay tệp cũ. Mở lại, chọn mèo và bật lại tùy chọn khởi động nếu cần.
 
 ## Phát hành cho bạn bè
@@ -13,7 +15,7 @@ Bấm **Kiểm tra cập nhật** để so sánh với bản phát hành mới n
 Sau khi sửa mã, đổi Version trong MeoCursor/MeoCursor.csproj và chạy các lệnh sau từ thư mục gốc. Ví dụ cho bản 1.0.1
 
 ```powershell
-git add MeoCursor CatStudio .github README.md
+git add MeoCursor CatStudio Installer .github README.md
 git commit -m "MeoCursor 1.0.1"
 git push origin main
 git tag v1.0.1

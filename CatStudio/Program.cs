@@ -16,6 +16,11 @@ static class Program
     static void Main(string[] args)
     {
         var app = new Application();
+        if (args.Contains("--pack"))
+        {
+            foreach (string name in Cats) FramePack.Encode(name);
+            return;
+        }
         if (args.Length == 2 && args[0] == "--check")
             Checks.Run(Path.GetFullPath(args[1]));
         if (args.Length == 2 && args[0] == "--demo")
@@ -27,7 +32,11 @@ static class Program
         if (args.Contains("--bake"))
         {
             foreach (string cat in Cats)
-                if (args.Length == 1 || args.Contains(cat)) Bake(cat);
+                if (args.Length == 1 || args.Contains(cat))
+                {
+                    Bake(cat);
+                    FramePack.Encode(cat);
+                }
             return;
         }
         var panel = new DrawingVisual();

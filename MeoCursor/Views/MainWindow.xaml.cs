@@ -41,7 +41,7 @@ public partial class MainWindow : Window
             }
             Status.Text = $"Đã có v{latest}.";
             if (IsVisible && MessageBox.Show(this,
-                $"Mở GitHub để tải MeoCursor v{latest}? Sau khi tải, chọn Khôi phục và đóng ứng dụng trước khi thay tệp cũ.",
+                $"Mở GitHub để tải MeoCursor v{latest}? Chọn Khôi phục và đóng ứng dụng trước khi chạy bộ cài hoặc thay tệp cũ.",
                 "Cập nhật MeoCursor", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
                 Process.Start(new ProcessStartInfo($"https://github.com/{Repo}/releases/latest") { UseShellExecute = true });
         }

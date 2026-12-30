@@ -11,7 +11,7 @@ namespace MeoCursor;
 internal sealed class CatOverlay : Window
 {
     private readonly Stopwatch clock = Stopwatch.StartNew();
-    private readonly DispatcherTimer idleTimer = new() { Interval = TimeSpan.FromMilliseconds(32) };
+    private readonly DispatcherTimer idleTimer = new();
     private TimeSpan? lastRender;
     private CatFrames? frames;
     private RainbowCatVisual? rainbow;
@@ -52,6 +52,7 @@ internal sealed class CatOverlay : Window
             Background = Brushes.Transparent;
             Content = rainbow;
             Width = Height = RainbowCatVisual.CanvasSize;
+            idleTimer.Interval = TimeSpan.FromMilliseconds(32);
         }
         else
         {
@@ -60,6 +61,7 @@ internal sealed class CatOverlay : Window
             frames = new CatFrames(selected);
             Background = frames.Image;
             Width = Height = 88;
+            idleTimer.Interval = TimeSpan.FromMilliseconds(45);
         }
         lastLeft = lastTop = int.MinValue;
     }
